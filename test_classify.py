@@ -21,6 +21,10 @@ bad = [(t, want, got) for t, want in CASES if (got := build.classify({"title": t
 for t, want, got in bad:
     print(f"FAIL want {want}, got {got}: {ascii(t)}")
 
+if build.classify({"title": "Any new title", "desc": "", "kind_hint": "bulletin"}) != "bulletin":
+    bad.append("kind_hint ignored")
+    print("FAIL: kind_hint ignored")
+
 # Nothing already filed right may move: only "story" records change.
 moved = {}
 for v in json.loads(build.DATA.read_text(encoding="utf8")):

@@ -113,6 +113,9 @@ def fetch_scraped(known):
 
 
 def classify(v):
+    # What the pipeline said it uploaded beats any title (2026-12-31).
+    if v.get("kind_hint") in KINDS:
+        return v["kind_hint"]
     t, d = v["title"], v["desc"]
     tn = unicodedata.normalize("NFC", t)
     # The bulletin title lead changed on 2026-10-01 (old lead -> "आज दिन भर की बड़ी
@@ -222,6 +225,9 @@ def load_videos():
                            "desc": ""}
         except Exception as exc:
             print("announced video not readable yet:", extra, exc, file=sys.stderr)
+    hint = os.environ.get("EXTRA_VIDEO_KIND", "").strip()
+    if hint and extra in vids:
+        vids[extra]["kind_hint"] = hint
     fill_durations(vids)
     global PLAYLISTS
     try:

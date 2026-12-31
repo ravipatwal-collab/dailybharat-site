@@ -1,4 +1,4 @@
-"""Alarm: the site knows no bulletin / 100 News newer than 2 days.
+"""Alarm: the site knows no bulletin / 100 News newer than 30 hours.
 
 Runs AFTER the pages are committed, so it never blocks an update; it only turns
 the workflow red. Usual cause: the video titles changed and build.classify()
@@ -8,7 +8,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-MAX_AGE = timedelta(days=2)
+MAX_AGE = timedelta(hours=30)   # the longest normal gap since November is 27.6 h
 
 
 def stale(vids, now):
