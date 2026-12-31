@@ -11,7 +11,7 @@ CASES = [
     ("Fastest Bullet 100 News: 16 दिसंबर 2026: देश-दुनिया की 100 बड़ी खबरें, IND vs SL | @DailyBharat10", "hundred"),
     ("Fastest 100 News, आज 24 नवंबर 2026 की बाकी करीब 100 खबरें | Current Affairs | @DailyBharat10", "hundred"),
     ("आज की बड़ी ख़बरें | 23 नवंबर 2026 | बाकी करीब 100 ख़बरें | Current Affairs | @DailyBharat10", "hundred"),
-    ("Market Pulse, Today's Share Market News ! 31 दिसंबर 2026 की बाज़ार और पैसे की खबरें ! @DailyBharat10", "story"),
+    ("Market Pulse, Today's Share Market News ! 31 दिसंबर 2026 की बाज़ार और पैसे की खबरें ! @DailyBharat10", "pulse"),
     ("Evening News, आज 12 दिसंबर 2026 की शाम की बड़ी खबरें | Current Affairs | @DailyBharat10", "story"),
     ("2026 Recap, आज 31 दिसंबर 2026 देश के 15 बड़े बदलाव, Drought and Cyclones | @DailyBharat10", "story"),
     ("Breaking News, आज 17 दिसंबर 2026, पाकिस्तान | @DailyBharat10 #Shorts", "short"),

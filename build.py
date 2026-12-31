@@ -42,6 +42,7 @@ MONTH = ["January", "February", "March", "April", "May", "June", "July", "August
 KINDS = {  # key: (label, css colour class, section heading)
     "bulletin": ("Daily Bulletin", "k-saffron", "Today's News Bulletin"),
     "hundred": ("100 News", "k-blue", "100 More Headlines in 10 Minutes"),
+    "pulse": ("Market Pulse", "k-green", "Market Pulse: Share Market and Money News"),
     "story": ("Full Story", "k-violet", "Full Story: One News, Explained"),
     "short": ("Short", "k-pink", "Quick Shorts"),
 }
@@ -132,6 +133,8 @@ def classify(v):
         return "hundred"
     if "ख़बरें" in unicodedata.normalize("NFC", t) and ("100" in t or "१००" in t):
         return "hundred"
+    if tn.startswith("Market Pulse"):
+        return "pulse"
     if "#shorts" in (t + d).lower():
         return "short"
     return "story"
@@ -525,7 +528,7 @@ def yt_subscribe_widget(layout="full", count="default", cls="yt-sub-widget"):
 
 
 def ticker(vids):
-    items = [v for v in vids if v["kind"] in ("bulletin", "hundred", "story")][:8]
+    items = [v for v in vids if v["kind"] != "short"][:8]
     if not items:
         return ""
     row = "".join(f'<a href="/news/{v["id"]}/"{vl(v)}>{esc(vt(v))}</a>' for v in items)
@@ -595,11 +598,26 @@ def card(v, size="", show_kind=True):
 """
 
 
-def section(sid, kind, vids, limit, intro=""):
+def current_videos(vids, least=3):
+    """The newest day's long videos whatever their type, bulletin first, so a video the
+    site cannot classify still leads the page. Early morning (only the bulletin is up):
+    filled with the newest earlier ones to `least`."""
+    long = [v for v in vids if v["kind"] != "short"]
+    if not long:
+        return []
+    day = dt_ist(long[0]["published"]).date()
+    today = [v for v in long if dt_ist(v["published"]).date() == day]
+    order = list(KINDS)
+    today.sort(key=lambda v: order.index(v["kind"]))
+    return today + long[len(today):max(least, len(today))]
+
+
+def section(sid, kind, vids, limit, intro="", heading=""):
     items = [v for v in vids if v["kind"] == kind][:limit]
     if not items:
         return ""
-    label, cls, heading = KINDS[kind]
+    label, cls, default_heading = KINDS[kind]
+    heading = heading or default_heading
     cards = "".join(card(v, show_kind=False) for v in items)
     return f"""<section class="sec {cls}" id="{sid}">
   <div class="wrap">
@@ -631,7 +649,8 @@ FAQ = [
 
 def build_home(vids):
     cook = load_cooking()
-    latest = next((v for v in vids if v["kind"] == "bulletin"), vids[0])
+    now = current_videos(vids) or vids[:1]
+    latest = now[0]
     title = "Daily Bharat News: Today's Hindi News Bulletin, Top India & World Headlines"
     desc = ("Watch the Daily Bharat News Hindi bulletin every morning: about 50 top headlines from India and the world, "
             "plus 100 more in 10 minutes. Aaj ki taaza khabar, markets, gold and silver rates and state news. Subscribe on YouTube.")
@@ -659,7 +678,7 @@ def build_home(vids):
     why_html = "".join(
         f'<div class="why {c}"><span class="why-ic">{ICON[i]}</span><h3>{t}</h3><p>{p}</p></div>' for i, c, t, p in why)
     hero_card = f"""<div class="feature">
-      <span class="feature-tag">Latest bulletin</span>
+      <span class="feature-tag">{KINDS[latest["kind"]][0] if latest["kind"] != "bulletin" else "Latest bulletin"}</span>
       <div class="player feature-img" data-id="{latest['id']}" data-subscribe="1">
         <button class="player-btn" type="button" aria-label="Play video: {esc(vt(latest))}">
           <img src="{thumb(latest,'maxres')}" onerror="this.onerror=null;this.src='{thumb(latest)}'" width="1280" height="720" alt="{esc(vt(latest))}" fetchpriority="high">
@@ -669,19 +688,33 @@ def build_home(vids):
       </div>
       <a class="feature-body" href="/news/{latest['id']}/"><strong{vl(latest)}>{esc(vt(latest))}</strong><time datetime="{latest['published']}">{hi_date(latest['published'])}</time></a>
     </div>"""
+    top_ids = {v["id"] for v in now}
+    older = [v for v in vids if v["id"] not in top_ids]     # today's videos show at the top only
+    # layout B (Ravi, 2026-12-31): the day's first video in the big player, the rest beside it
+    items_html = "".join(
+        f"""<a class="pl-item" href="/news/{v['id']}/"><img src="{thumb(v, 'mq')}" width="320" height="180" alt="">"""
+        f"""<span><i class="badge {KINDS[v['kind']][1]}">{KINDS[v['kind']][0]}</i><b{vl(v)}>{esc(vt(v))}</b>"""
+        f"""<time datetime="{v['published']}">{hi_date(v['published'])}</time></span></a>""" for v in now[1:])
+    now_html = f"""<section class="now" id="latest">
+  <div class="wrap">
+    <div class="now-head"><h2>Today's Videos</h2><time datetime="{now[0]['published']}">{hi_date(now[0]['published'])}</time></div>
+    <div class="pl">{hero_card}<div class="pl-list">{items_html}</div></div>
+  </div>
+</section>
+"""
     body = f"""{header()}
 {ticker(vids)}
 <main id="main">
-<section class="hero">
+{now_html}<section class="hero">
   <div class="hero-glow" aria-hidden="true"></div>
-  <div class="wrap hero-grid">
+  <div class="wrap hero-grid hero-solo">
     <div class="hero-copy">
       <p class="eyebrow">Daily Hindi news bulletin &middot; {HANDLE}</p>
       <h1>The <span class="grad">biggest news</span> from India and the world, every morning, in simple Hindi</h1>
       <p class="lead">Today's top headlines (aaj ki taaza khabar), national and international news, markets, gold and silver rates and state news, all in one short bulletin. Watch on YouTube and never miss a new video.</p>
       <div class="cta-row">
         <a class="btn btn-red" href="{SUBSCRIBE}" target="_blank" rel="noopener">{ICON['yt']}<span>Subscribe on YouTube</span></a>
-        <a class="btn btn-ghost" href="/news/{latest['id']}/">{ICON['play']}<span>Watch today's bulletin</span></a>
+        <a class="btn btn-ghost" href="/news/{latest['id']}/">{ICON['play']}<span>{"Watch today's bulletin" if latest["kind"] == "bulletin" else "Watch the latest video"}</span></a>
       </div>
       <ul class="chips">
         <li class="c-saffron">New bulletin every morning</li>
@@ -690,12 +723,13 @@ def build_home(vids):
         <li class="c-pink">Simple Hindi</li>
       </ul>
     </div>
-    <div class="hero-card">{hero_card}</div>
+
   </div>
 </section>
-{section('bulletin','bulletin',vids,4,"The morning's top stories: national, international, markets and states.")}
-{section('hundred','hundred',vids,3,"More news in less time: the rest of the day's headlines.")}
-{section('stories','story',vids,6,"One big story, investigated and explained clearly.")}
+{section('bulletin','bulletin',older,3,"The morning's top stories: national, international, markets and states.", "Earlier News Bulletins")}
+{section('hundred','hundred',older,3,"More news in less time: the rest of the day's headlines.", "Earlier 100 News Videos")}
+{section('pulse','pulse',older,3,"Company, share market and money news.", "Earlier Market Pulse Videos")}
+{section('stories','story',older,6,"One big story, investigated and explained clearly.")}
 {section('shorts','short',vids,6)}
 {cooking_section(cook)}
 {topics_section(vids)}
