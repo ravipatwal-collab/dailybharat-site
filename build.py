@@ -612,9 +612,14 @@ def current_videos(vids, least=3):
     return today + long[len(today):max(least, len(today))]
 
 
+SECTION_MAX_AGE = timedelta(days=7)
+
+
 def section(sid, kind, vids, limit, intro="", heading=""):
     items = [v for v in vids if v["kind"] == kind][:limit]
-    if not items:
+    # A section with nothing new for 7 days is hidden (Ravi, 2026-12-31); it returns with the
+    # next video of its kind. Measured from the site's newest video, so output stays deterministic.
+    if not items or dt_ist(vids[0]["published"]) - dt_ist(items[0]["published"]) > SECTION_MAX_AGE:
         return ""
     label, cls, default_heading = KINDS[kind]
     heading = heading or default_heading

@@ -14,4 +14,8 @@ assert "new" in ids([v("new", "story", 31), v("old", "bulletin", 23)])
 # early morning: only the bulletin is up, filled with the newest earlier ones; Shorts never
 assert ids([v("s", "short", 31, 5), v("b", "bulletin", 31), v("h", "hundred", 30), v("p", "pulse", 29)]) == ["b", "h", "p"]
 assert ids([]) == []
+# a section with nothing new for 7 days is hidden, and returns with a new video
+old = [v("b", "bulletin", 30), v("st", "story", 12), v("sh", "short", 17)]
+assert build.section("bulletin", "bulletin", old, 3) and not build.section("stories", "story", old, 6) and not build.section("shorts", "short", old, 6)
+assert build.section("stories", "story", [v("b", "bulletin", 30), v("st", "story", 23)], 6)
 print("ok")
