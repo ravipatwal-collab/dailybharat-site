@@ -120,6 +120,13 @@ def classify(v):
     leads = ("आज की ताज़ा खबर", "आज दिन भर की बड़ी ख़बरें", "आज दिन भर की बड़ी खबरें")
     if any(tn.startswith(unicodedata.normalize("NFC", lead)) for lead in leads):
         return "bulletin"
+    # English leads since 2026-11-24 (title_template / video_title_template in the
+    # DailyBharat config.yaml). A title change there must be added here;
+    # check_fresh.py fails the workflow when one is missed.
+    if tn.startswith(("Today Breaking News", "Today's Top Breaking News")):
+        return "bulletin"
+    if "Bullet 100 News" in tn or tn.startswith("Fastest 100 News"):
+        return "hundred"
     if "ख़बरें" in unicodedata.normalize("NFC", t) and ("100" in t or "१००" in t):
         return "hundred"
     if "#shorts" in (t + d).lower():

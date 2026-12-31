@@ -42,3 +42,5 @@ jobs:
             git commit -m "Update videos $(date -u +%Y-%m-%dT%H:%MZ)"
             git push
           fi
+      - name: Fail if the newest bulletin or 100 News is over 2 days old
+        run: python check_fresh.py
