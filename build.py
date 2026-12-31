@@ -145,6 +145,10 @@ def classify(v):
 MAX_DURATION_FETCHES = 60
 
 
+class RateLimited(Exception):
+    pass
+
+
 def fetch_duration(vid, delay_sec=0.5):
     import time
     import urllib.error
@@ -171,7 +175,7 @@ def fetch_duration(vid, delay_sec=0.5):
                 time.sleep(backoff)
                 continue
             raise  # other HTTP errors: fail immediately
-    raise Exception("duration fetch exhausted retries after 429 errors")
+    raise RateLimited("duration fetch exhausted retries after 429 errors")
 
 
 def fill_durations(vids):
@@ -183,6 +187,11 @@ def fill_durations(vids):
     for i, v in enumerate(todo):
         try:
             sec = fetch_duration(v["id"])
+        except RateLimited as exc:
+            # YouTube refuses them all for now: 35 s of waiting per video held the newest
+            # bulletin back 8+ minutes (30/31 Dec 2026). The next build asks again.
+            print(f"durations left for the next build ({exc})", file=sys.stderr)
+            return
         except Exception as exc:  # network/page change: leave it unset, retry next build
             print(f"duration fetch failed for {v['id']} ({exc})", file=sys.stderr)
             continue
